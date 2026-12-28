@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cabine de Verniz · Indicadores de Desgaste</title>
+<style>
+:root{--navy:#0f2a44;--teal:#0e7c7b;--bg:#eef3f8;--card:#fff;--mut:#64748b;--amber:#f5a623;--red:#dc2626;--line:#dbe4ef}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:#0f172a}
+.hidden{display:none!important}
+/* login */
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(900px 500px at 20% 0%,#164e7e,var(--navy))}
+.box{background:#fff;border-radius:20px;padding:34px 30px;width:100%;max-width:380px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.logo{width:58px;height:58px;border-radius:16px;background:linear-gradient(135deg,var(--teal),#14b8a6);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px}
+.box h1{margin:16px 0 4px;font-size:22px}.box p{margin:0 0 20px;color:var(--mut);font-size:14px}
+label{font-size:13px;font-weight:600;color:#334155}input{width:100%;padding:12px 14px;margin:6px 0 14px;border:1.5px solid var(--line);border-radius:12px;font-size:15px}
+input:focus{outline:2px solid #99f6e4;border-color:var(--teal)}
+.btn{border:0;border-radius:12px;padding:12px 18px;font-weight:700;cursor:pointer;font-size:14px}
+.btn-p{background:var(--teal);color:#fff;width:100%}.btn-p:hover{background:#0b6665}
+.err{color:var(--red);font-size:13px;min-height:18px;margin-top:8px;text-align:center}
+/* app */
+header{background:var(--navy);color:#fff;padding:16px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
+header h1{font-size:18px;margin:0}header small{color:#bcd3ea}
+main{max-width:1100px;margin:0 auto;padding:18px 14px 60px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.stat b{font-size:24px;display:block}.stat span{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.toolbar .btn{width:auto;background:#fff;border:1.5px solid var(--line)}
+.toolbar .btn:hover{border-color:var(--teal);color:var(--teal)}
+.toolbar input{width:auto;flex:1;min-width:180px;margin:0}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:16px;overflow:hidden}
+section h2{margin:0;padding:14px 18px;font-size:15px;background:#f8fafc;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+section h2 span{color:var(--mut);font-weight:500;font-size:13px}
+table{width:100%;border-collapse:collapse}th,td{padding:10px 12px;text-align:left;font-size:14px;border-bottom:1px solid #eef2f7}
+th{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+td input{width:130px;margin:0;padding:8px 10px;border-radius:9px}
+.name{font-weight:700}.bar{height:9px;background:#e2e8f0;border-radius:99px;overflow:hidden;min-width:110px}
+.bar i{display:block;height:100%;background:var(--teal);border-radius:99px;transition:width .3s}
+.bar i.warn{background:var(--amber)}.bar i.crit{background:var(--red)}
+.pct{font-weight:700;white-space:nowrap}.mut{color:var(--mut);font-size:13px}
+@media(max-width:640px){td input{width:96px}.bar{min-width:64px}th:nth-child(4),td:nth-child(4){display:none}}
+@media print{header,.toolbar{display:none}body{background:#fff}}
+</style></head><body>
+
+<div id="login"><div class="box">
+<div class="logo">CV</div><h1>Cabine de Verniz</h1>
+<p>Indicadores de desgaste · R21 · R22 · R11 · R12</p>
+<label>Usuário</label><input id="u" autocomplete="username" placeholder="admin">
+<label>Senha</label><input id="p" type="password" autocomplete="current-password" placeholder="••••••••">
+<button class="btn btn-p" onclick="entrar()">Entrar</button>
+<div class="err" id="err"></div></div></div>
+
+<div id="app" class="hidden">
+<header><div><h1>Cabine de Verniz · <span id="robTitle">R22</span></h1><small id="saved">Painel editável — salva automaticamente neste aparelho</small></div>
+<button class="btn" style="background:#ffffff22;color:#fff" onclick="sair()">Sair</button></header>
+<main>
+<div class="toolbar" id="robTabs"></div>
+<div class="stats">
+<div class="stat"><span>Dispositivos</span><b id="sTotal">–</b></div>
+<div class="stat"><span>Maior desgaste</span><b id="sMax">–</b></div>
+<div class="stat"><span>Acima de 80%</span><b id="sCrit">–</b></div>
+<div class="stat"><span>Bomba MDP91</span><b id="sPump">–</b></div>
+</div>
+<div class="toolbar">
+<input id="busca" placeholder="🔎 Buscar dispositivo (ex.: YPL1)" oninput="render()">
+<button class="btn" onclick="limitesPadrao()">Limite padrão 1.000.000</button>
+<button class="btn" onclick="zerar()">Zerar valores</button>
+<button class="btn" onclick="copiarRelatorio()">📋 Copiar relatório</button>
+<button class="btn" onclick="exportarCSV()">⬇ Exportar CSV</button>
+<button class="btn" onclick="window.print()">🖨 Imprimir</button>
+</div>
+<div id="sections"></div>
+<section><h2>⚙️ Bomba <span>MDP91</span></h2><table>
+<tr><th>Nome</th><th>Tempo de operação (h)</th><th>Total (h)</th><th>Intervalo de verificação (h)</th><th>Última verificação</th></tr>
+<tr><td class="name">MDP91</td>
+<td><input type="number" id="pumpTempo" min="0" oninput="savePump()"></td>
+<td><input type="number" id="pumpTotal" min="0" oninput="savePump()"></td>
+<td><input type="number" id="pumpInt" min="0" oninput="savePump()"></td>
+<td><input type="date" id="pumpData" style="width:160px" onchange="savePump()"></td></tr>
+</table></section>
+<p class="mut">Os dados ficam salvos no navegador deste aparelho (localStorage). Para compartilhar, use “Copiar relatório” ou “Exportar CSV”.</p>
+</main></div>
+
+<script>
+const UH="8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918", PH="16fe0fb7804a3569a7c8cab6bbd9470b75a134051fd1157b00e9b26dbc0d1602";
+const DEFAULTS=[{"cat": "Válvula de Cor", "name": "YF4", "value": 0, "limit": 0}, {"cat": "Válvula de Cor", "name": "YF1", "value": 0, "limit": 0}, {"cat": "Válvula de Cor", "name": "YF2", "value": 0, "limit": 0}, {"cat": "Válvula de Cor", "name": "YF3", "value": 0, "limit": 0}, {"cat": "Válvula principal", "name": "YHV1", "value": 0, "limit": 0}, {"cat": "Agulha principal", "name": "YHN1", "value": 0, "limit": 0}, {"cat": "Válvula", "name": "YPL1", "value": 0, "limit": 0}, {"cat": "Válvula", "name": "YV1", "value": 0, "limit": 0}, {"cat": "Válvula", "name": "YRF1", "value": 0, "limit": 0}, {"cat": "Válvula", "name": "YRF2", "value": 0, "limit": 0}, {"cat": "Válvula", "name": "YV3", "value": 0, "limit": 0}, {"cat": "Válvula", "name": "YKS1", "value": 0, "limit": 0}, {"cat": "Válvula", "name": "YKS/KSL1", "value": 0, "limit": 0}, {"cat": "Válvula", "name": "YKSL1", "value": 0, "limit": 0}, {"cat": "Válvula", "name": "YAV1a", "value": 0, "limit": 0}, {"cat": "Válvula", "name": "YBY1", "value": 0, "limit": 0}, {"cat": "Válvula", "name": "YBL2", "value": 0, "limit": 0}, {"cat": "Válvula", "name": "YBL35", "value": 0, "limit": 0}, {"cat": "Válvula", "name": "YBL1", "value": 0, "limit": 0}, {"cat": "Válvula", "name": "YAV1z", "value": 0, "limit": 0}, {"cat": "Válvula", "name": "YBL13", "value": 0, "limit": 0}, {"cat": "Válvula", "name": "YBL34", "value": 0, "limit": 0}, {"cat": "Válvula", "name": "YV31", "value": 0, "limit": 0}, {"cat": "Válvula", "name": "YMLL1", "value": 0, "limit": 0}];
+const ROBOTS=["R21","R22","R11","R12"];
+function fresh(){const r={};ROBOTS.forEach(k=>r[k]={devices:structuredClone(DEFAULTS),pump:{tempo:0,total:0,intervalo:0,data:""}});return{current:"R22",robots:r}}
+let state=JSON.parse(localStorage.getItem("cabine_verniz_state")||"null")||fresh();
+const cur=()=>state.robots[state.current];
+async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+async function entrar(){
+  if(await sha(document.getElementById("u").value.trim())===UH && await sha(document.getElementById("p").value)===PH){
+    sessionStorage.setItem("r22_ok","1");show();
+  } else document.getElementById("err").textContent="Usuário ou senha incorretos.";
+}
+document.getElementById("p").addEventListener("keydown",e=>{if(e.key==="Enter")entrar()});
+function sair(){sessionStorage.removeItem("r22_ok");location.reload()}
+function show(){document.getElementById("login").classList.add("hidden");document.getElementById("app").classList.remove("hidden");
+  document.getElementById("robTitle").textContent=state.current;
+  document.getElementById("robTabs").innerHTML=ROBOTS.map(r=>`<button class="btn" style="${r===state.current?"background:var(--teal);color:#fff;border-color:var(--teal)":""}" onclick="trocarRobo('${r}')">🤖 ${r}</button>`).join("");
+  pumpTempo.value=cur().pump.tempo;pumpTotal.value=cur().pump.total;pumpInt.value=cur().pump.intervalo;pumpData.value=cur().pump.data;render();}
+function trocarRobo(r){state.current=r;persist();show()}
+if(sessionStorage.getItem("r22_ok"))show();
+const fmt=n=>Number(n||0).toLocaleString("pt-BR");
+function persist(){localStorage.setItem("cabine_verniz_state",JSON.stringify(state));
+  document.getElementById("saved").textContent="Salvo às "+new Date().toLocaleTimeString("pt-BR");}
+function render(){
+  const q=(document.getElementById("busca").value||"").toUpperCase();
+  const cats=[...new Set(cur().devices.map(d=>d.cat))];let html="";
+  for(const cat of cats){
+    const rows=cur().devices.map((d,i)=>({...d,i})).filter(d=>d.cat===cat&&d.name.toUpperCase().includes(q));
+    if(!rows.length)continue;
+    html+=`<section><h2>${cat}<span>${rows.length} dispositivo(s)</span></h2><table>
+    <tr><th>Dispositivo</th><th>Valor real</th><th>Limite</th><th>Estado</th><th>% do limite</th></tr>`;
+    for(const d of rows){
+      const pct=d.limit>0?d.value/d.limit*100:0;
+      const cls=pct>=80?"crit":pct>=50?"warn":"";
+      html+=`<tr><td class="name">${d.name}</td>
+      <td><input type="number" min="0" value="${d.value}" onchange="edit(${d.i},'value',this.value)"></td>
+      <td><input type="number" min="0" value="${d.limit}" onchange="edit(${d.i},'limit',this.value)"></td>
+      <td><div class="bar"><i class="${cls}" style="width:${Math.min(pct,100)}%"></i></div></td>
+      <td class="pct">${pct.toFixed(1).replace(".",",")}%</td></tr>`;
+    }
+    html+="</table></section>";
+  }
+  document.getElementById("sections").innerHTML=html||'<p class="mut">Nenhum dispositivo encontrado.</p>';
+  const pcts=cur().devices.map(d=>d.limit>0?d.value/d.limit*100:0);
+  sTotal.textContent=cur().devices.length;
+  sMax.textContent=Math.max(...pcts).toFixed(1).replace(".",",")+"%";
+  sCrit.textContent=pcts.filter(p=>p>=80).length;
+  sPump.textContent=fmt(cur().pump.tempo)+" h";
+}
+function edit(i,k,v){cur().devices[i][k]=Math.max(0,Number(v)||0);persist();render()}
+function savePump(){cur().pump={tempo:+pumpTempo.value||0,total:+pumpTotal.value||0,intervalo:+pumpInt.value||0,data:pumpData.value};persist();render()}
+function zerar(){if(confirm("Zerar todos os valores do "+state.current+"?")){cur().devices.forEach(d=>{d.value=0;d.limit=0});cur().pump={tempo:0,total:0,intervalo:0,data:""};persist();show()}}
+function limitesPadrao(){cur().devices.forEach(d=>d.limit=1000000);persist();render()}
+function relatorio(){
+  let t="*RELATÓRIO — R22 | INDICADORES DE DESGASTE*\nData: "+new Date().toLocaleDateString("pt-BR")+"\n";
+  for(const cat of [...new Set(cur().devices.map(d=>d.cat))]){
+    t+="\n*"+cat.toUpperCase()+"*\n";
+    cur().devices.filter(d=>d.cat===cat).forEach(d=>{
+      const pct=d.limit>0?(d.value/d.limit*100).toFixed(1).replace(".",","):"0,0";
+      t+=`• ${d.name}: ${fmt(d.value)} / ${fmt(d.limit)} (${pct}%)\n`;});
+  }
+  const data=cur().pump.data?cur().pump.data.split("-").reverse().join("/"):"—";
+  t+=`\n*BOMBA*\n• MDP91 — Tempo de operação: ${fmt(cur().pump.tempo)} h (total: ${fmt(cur().pump.total)} h)\n• Intervalo de verificação: ${fmt(cur().pump.intervalo)} h\n• Última verificação: ${data}\n`;
+  return t;
+}
+async function copiarRelatorio(){await navigator.clipboard.writeText(relatorio());alert("Relatório copiado! É só colar no WhatsApp da equipe.")}
+function exportarCSV(){
+  let csv="Categoria;Dispositivo;Valor real;Limite;% do limite\n";
+  cur().devices.forEach(d=>csv+=`${d.cat};${d.name};${d.value};${d.limit};${d.limit>0?(d.value/d.limit*100).toFixed(1):0}\n`);
+  csv+=`Bomba;MDP91;${cur().pump.tempo} h;intervalo ${cur().pump.intervalo} h;ultima ${cur().pump.data}\n`;
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"}));a.download=state.current+"_indicadores_desgaste.csv";a.click();
+}
+</script></body></html>
